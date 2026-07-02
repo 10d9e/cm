@@ -15,7 +15,7 @@
 //! the identical graph, so the codec stays exactly lossless), and it is wired as
 //! a down-weightable mixer input, so if it fails to help the mixer ignores it.
 
-const MAXN: usize = 1 << 22; // node cap (~64 MB at 16 B/node); freeze growth when hit
+const MAXN: usize = 1 << 21; // node cap (~32 MB at 16 B/node); freeze growth when hit
 // DMC predictive smoothing prior alpha = DMC_NUM/DMC_DEN (textbook KT = 1/2).
 // A smaller prior makes the count ratio more confident on skewed edges.
 const DMC_NUM: u64 = 1;

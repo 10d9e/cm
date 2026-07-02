@@ -16,9 +16,45 @@ mod tables;
 
 use coder::{Decoder, Encoder};
 use model::Cm;
+use std::sync::{Condvar, Mutex};
+
+/// Cap on concurrently-running codec instances within this process. Each `Cm`
+/// allocates multi-GB model tables; callers (the harness's parallel corpus
+/// eval, the parallel round-trip tests) may invoke `compress`/`decompress` from
+/// many threads at once, overcommitting RAM on 16 GB machines. This limiter
+/// only sequences WHEN an invocation runs — every invocation still computes the
+/// identical output from its input alone (no shared model state, no ordering
+/// dependence), so determinism and losslessness are untouched.
+const MAX_CONCURRENT: usize = 3;
+struct Gate {
+    free: Mutex<usize>,
+    cv: Condvar,
+}
+static GATE: Gate = Gate {
+    free: Mutex::new(MAX_CONCURRENT),
+    cv: Condvar::new(),
+};
+struct GatePass;
+impl GatePass {
+    fn acquire() -> GatePass {
+        let mut free = GATE.free.lock().unwrap();
+        while *free == 0 {
+            free = GATE.cv.wait(free).unwrap();
+        }
+        *free -= 1;
+        GatePass
+    }
+}
+impl Drop for GatePass {
+    fn drop(&mut self) {
+        *GATE.free.lock().unwrap() += 1;
+        GATE.cv.notify_one();
+    }
+}
 
 /// Compress `input` into a self-describing byte stream.
 pub fn compress(input: &[u8]) -> Vec<u8> {
+    let _pass = GatePass::acquire();
     let n = input.len();
     let mut data = input.to_vec();
     let flag = want_e8e9(&data);
@@ -50,6 +86,7 @@ pub fn decompress(input: &[u8]) -> Vec<u8> {
     if input.len() < 9 {
         return Vec::new();
     }
+    let _pass = GatePass::acquire();
     let mut lenb = [0u8; 8];
     lenb.copy_from_slice(&input[0..8]);
     let n = u64::from_le_bytes(lenb) as usize;
