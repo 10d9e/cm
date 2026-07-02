@@ -50,7 +50,7 @@ const NINPUT: usize = 2 * NCTX + 12 + NRUN;
 const TBITS: u32 = 20; // default per-model context-table size (2^TBITS slots)
 const MIXCTX: usize = 16384;
 const NGLN_HS: usize = 1; // true-halfspace GLN specialists (independent hyperplane sets)
-const NL1: usize = 22 + NGLN_HS + 20; // + difficulty family (incl. per-column/per-alignment) + match-consensus
+const NL1: usize = 22 + NGLN_HS + 21; // + difficulty family + match-consensus + run-consensus
 // GLN-style specialist: gated by GLN_BITS *true* halfspaces over GLN_SEL base
 // predictions. Each gate bit is sign(<fixed pseudo-random ±1 hyperplane, preds>),
 // i.e. a weighted-agreement direction (the Veness GLN gate), not a single sign.
@@ -541,6 +541,7 @@ impl Cm {
             Mixer::new(NINPUT, 16384, q), // per-class-5gram difficulty specialist
             Mixer::new(NINPUT, 2048, q), // per-column difficulty specialist (line-layout regimes)
             Mixer::new(NINPUT, 4096, q), // per-alignment difficulty specialist (pos mod 256)
+            Mixer::new(NINPUT, 512, q), // run-map consensus specialist (votes for 1 vs 0)
         ];
         let l2 = Mixer::new(NL1, 256, L2LR);
         let l2b = Mixer::new(NL1, 256, L2LR);
@@ -2202,6 +2203,28 @@ impl Cm {
             self.l1[22 + NGLN_HS + 19].ctx = (((self.hard_al[al] >> 12).min(15) as usize)
                 | (al << 4))
                 & (self.l1[22 + NGLN_HS + 19].nctx - 1);
+        }
+        // Run-map consensus specialist: among the run maps that are active and
+        // consistent with the partial byte, how many vote 1 vs 0 for the next bit.
+        // The mixer sees each map's calibrated logit but not the raw vote SPLIT —
+        // 12-vs-0 and 7-vs-5 can produce similar sums yet warrant different trust.
+        {
+            let sh7c = 7 - self.bitcount;
+            let mut v1 = 0usize;
+            let mut v0 = 0usize;
+            for j in 0..NRUN {
+                if self.run_used[j] {
+                    if (self.run_pbyte[j] >> sh7c) & 1 != 0 {
+                        v1 += 1;
+                    } else {
+                        v0 += 1;
+                    }
+                }
+            }
+            self.l1[22 + NGLN_HS + 20].ctx = (v1.min(7)
+                | (v0.min(7) << 3)
+                | ((self.bitcount as usize) << 6))
+                & (self.l1[22 + NGLN_HS + 20].nctx - 1);
         }
         // delta sign+magnitude selector: the last byte difference bucketed by
         // both sign and coarse magnitude (numeric trend, finer than sign alone).
