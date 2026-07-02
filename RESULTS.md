@@ -114,7 +114,8 @@ Leaderboard of recorded submissions. Full narratives live in
 | 0107 | 2026-07-02 | @10d9e | 569019 | -68 (new record) | +17.74% | `7ad7bd6` | [0107](history/entries/0107--10d9e.md) | Second spatial axis for the conditional-difficulty family, complementing the lin… |
 | 0108 | 2026-07-02 | @10d9e | 568895 | -124 (new record) | +17.75% | `cfac609` | [0108](history/entries/0108--10d9e.md) | Sweeps the phase width of the alignment-conditional difficulty EMA (PR #165): po… |
 | 0109 | 2026-07-02 | @10d9e | 568846 | -49 (new record) | +17.76% | `87b65b2` | [0109](history/entries/0109--10d9e.md) | Lifts the column-conditional difficulty signal (PRs #164/#167) one layer up: a 2… |
+| 0110 | 2026-07-02 | @10d9e | 568834 | -12 (new record) | +17.76% | `a6519bd` | [0110](history/entries/0110--10d9e.md) | Extends the consensus idea (match models, PR #148) to the 27-strong run-map bank… |
 
-**Current record: 568846** (@10d9e, entry 0109)
+**Current record: 568834** (@10d9e, entry 0110)
 
 Ledger updates are **CI-only** — see [`.github/workflows/scorekeeper.yml`](.github/workflows/scorekeeper.yml).
