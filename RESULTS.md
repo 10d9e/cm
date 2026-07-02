@@ -114,8 +114,9 @@ Leaderboard of recorded submissions. Full narratives live in
 | 0107 | 2026-07-02 | @10d9e | 569019 | -68 (new record) | +17.74% | `7ad7bd6` | [0107](history/entries/0107--10d9e.md) | Second spatial axis for the conditional-difficulty family, complementing the lin… |
 | 0108 | 2026-07-02 | @10d9e | 568895 | -124 (new record) | +17.75% | `cfac609` | [0108](history/entries/0108--10d9e.md) | Sweeps the phase width of the alignment-conditional difficulty EMA (PR #165): po… |
 | 0109 | 2026-07-02 | @10d9e | 568846 | -49 (new record) | +17.76% | `87b65b2` | [0109](history/entries/0109--10d9e.md) | Lifts the column-conditional difficulty signal (PRs #164/#167) one layer up: a 2… |
-| 0110 | 2026-07-02 | @10d9e | 568752 | -94 (new record) | +17.77% | `54c6038` | [0110](history/entries/0110--10d9e.md) | First JOINT conditioning in the difficulty family: a 42nd layer-1 specialist key… |
+| 0110 | 2026-07-02 | @10d9e | 568834 | -12 (new record) | +17.76% | `a6519bd` | [0110](history/entries/0110--10d9e.md) | Extends the consensus idea (match models, PR #148) to the 27-strong run-map bank… |
+| 0111 | 2026-07-02 | @10d9e | 568715 | -119 (new record) | +17.78% | `19c5c7f` | [0111](history/entries/0111--10d9e.md) | Second joint conditioning in the difficulty family, the binary-oriented sibling … |
 
-**Current record: 568752** (@10d9e, entry 0110)
+**Current record: 568715** (@10d9e, entry 0111)
 
 Ledger updates are **CI-only** — see [`.github/workflows/scorekeeper.yml`](.github/workflows/scorekeeper.yml).
