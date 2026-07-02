@@ -110,7 +110,8 @@ Leaderboard of recorded submissions. Full narratives live in
 | 0103 | 2026-07-02 | @10d9e | 569744 | -692 (new record) | +17.63% | `3d25057` | [0103](history/entries/0103--10d9e.md) | Adds a 33rd layer-1 specialist selected by cross-match agreement: at each bit it… |
 | 0104 | 2026-07-02 | @10d9e | 569200 | -544 (new record) | +17.71% | `1c4bc99` | [0104](history/entries/0104--10d9e.md) | Fourth order of the class-conditional difficulty ladder (PRs #153/#156/#158, -13… |
 | 0105 | 2026-07-02 | @10d9e | 569139 | -61 (new record) | +17.72% | `add1bec` | [0105](history/entries/0105--10d9e.md) | Definitive fix for the Scorekeeper OOM failures (exit 137/143) that have blocked… |
+| 0106 | 2026-07-02 | @10d9e | 569087 | -52 (new record) | +17.73% | `cc4c719` | [0106](history/entries/0106--10d9e.md) | New spatial axis for the conditional-difficulty family (class PR #153, class-ngr… |
 
-**Current record: 569139** (@10d9e, entry 0105)
+**Current record: 569087** (@10d9e, entry 0106)
 
 Ledger updates are **CI-only** — see [`.github/workflows/scorekeeper.yml`](.github/workflows/scorekeeper.yml).
