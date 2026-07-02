@@ -112,8 +112,9 @@ Leaderboard of recorded submissions. Full narratives live in
 | 0105 | 2026-07-02 | @10d9e | 569139 | -61 (new record) | +17.72% | `add1bec` | [0105](history/entries/0105--10d9e.md) | Definitive fix for the Scorekeeper OOM failures (exit 137/143) that have blocked… |
 | 0106 | 2026-07-02 | @10d9e | 569087 | -52 (new record) | +17.73% | `cc4c719` | [0106](history/entries/0106--10d9e.md) | New spatial axis for the conditional-difficulty family (class PR #153, class-ngr… |
 | 0107 | 2026-07-02 | @10d9e | 569019 | -68 (new record) | +17.74% | `7ad7bd6` | [0107](history/entries/0107--10d9e.md) | Second spatial axis for the conditional-difficulty family, complementing the lin… |
-| 0108 | 2026-07-02 | @10d9e | 568867 | -152 (new record) | +17.76% | `4a7f212` | [0108](history/entries/0108--10d9e.md) | Applies the phase-widening lesson from the alignment sweep (PR #166) to the line… |
+| 0108 | 2026-07-02 | @10d9e | 568895 | -124 (new record) | +17.75% | `cfac609` | [0108](history/entries/0108--10d9e.md) | Sweeps the phase width of the alignment-conditional difficulty EMA (PR #165): po… |
+| 0109 | 2026-07-02 | @10d9e | 568846 | -49 (new record) | +17.76% | `87b65b2` | [0109](history/entries/0109--10d9e.md) | Lifts the column-conditional difficulty signal (PRs #164/#167) one layer up: a 2… |
 
-**Current record: 568867** (@10d9e, entry 0108)
+**Current record: 568846** (@10d9e, entry 0109)
 
 Ledger updates are **CI-only** — see [`.github/workflows/scorekeeper.yml`](.github/workflows/scorekeeper.yml).
