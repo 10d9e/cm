@@ -296,6 +296,7 @@ pub struct Cm {
     l2r: Mixer,              // eighteenth layer-2 combiner (difficulty-volatility ctx)
     l2s: Mixer,              // nineteenth layer-2 combiner (per-class difficulty ctx)
     l2t: Mixer,              // twentieth layer-2 combiner (per-class-bigram difficulty ctx)
+    l2u: Mixer,              // twenty-first layer-2 combiner (per-column difficulty ctx)
     consensus: usize,        // match-consensus gate value, stashed for the l2q combiner
     l2_in: [i32; NL1],
     l2_in64: [i64; NL1], // l2_in pre-widened to i64 for the L2 dot products
@@ -561,6 +562,7 @@ impl Cm {
         let l2r = Mixer::new(NL1, 128, L2LR); // difficulty-volatility combiner
         let l2s = Mixer::new(NL1, 512, L2LR); // per-class difficulty combiner
         let l2t = Mixer::new(NL1, 2048, L2LR); // per-class-bigram difficulty combiner
+        let l2u = Mixer::new(NL1, 2048, L2LR); // per-column difficulty combiner
 
         let mut bufsize: u32 = 1;
         while (bufsize as usize) < expected_len + 16 && bufsize < (1 << 27) {
@@ -626,6 +628,7 @@ impl Cm {
             l2r,
             l2s,
             l2t,
+            l2u,
             consensus: 0,
             l2_in: [0; NL1],
             l2_in64: [0; NL1],
@@ -2390,9 +2393,14 @@ impl Cm {
                 | ((self.bitcount as usize) << 8))
                 & (self.l2t.nctx - 1)
         };
-        let mut dd = [0i64; 20];
+        // per-column difficulty combiner (PR #164/#167's gate signal, one layer up).
+        self.l2u.ctx = {
+            let colb = (self.pos.wrapping_sub(self.line_start) as usize).min(127);
+            (((self.hard_col[colb] >> 12).min(15) as usize) | (colb << 4)) & (self.l2u.nctx - 1)
+        };
+        let mut dd = [0i64; 21];
         {
-            let rows: [&[i32]; 20] = [
+            let rows: [&[i32]; 21] = [
                 {
                     let b = self.l2.ctx * NL1;
                     unsafe { self.l2.w.get_unchecked(b..b + NL1) }
@@ -2473,17 +2481,21 @@ impl Cm {
                     let b = self.l2t.ctx * NL1;
                     unsafe { self.l2t.w.get_unchecked(b..b + NL1) }
                 },
+                {
+                    let b = self.l2u.ctx * NL1;
+                    unsafe { self.l2u.w.get_unchecked(b..b + NL1) }
+                },
             ];
             for i in 0..NL1 {
                 let xi = self.l2_in64[i];
-                for j in 0..20 {
+                for j in 0..21 {
                     dd[j] += unsafe { *rows[j].get_unchecked(i) } as i64 * xi;
                 }
             }
         }
         let mut dsum = 0i32;
-        let mut dv = [0i32; 20];
-        for j in 0..20 {
+        let mut dv = [0i32; 21];
+        for j in 0..21 {
             let mut v = (dd[j] >> 16) as i32;
             if v > 2047 {
                 v = 2047;
@@ -2494,8 +2506,8 @@ impl Cm {
             dv[j] = v;
             dsum += v;
         }
-        let mut prs = [0i32; 20];
-        for j in 0..20 {
+        let mut prs = [0i32; 21];
+        for j in 0..21 {
             let mut pp = squash_d(&self.squash, dv[j]);
             if pp < 1 {
                 pp = 1;
@@ -2525,10 +2537,11 @@ impl Cm {
         self.l2r.pr = prs[17];
         self.l2s.pr = prs[18];
         self.l2t.pr = prs[19];
+        self.l2u.pr = prs[20];
         // Squash the combined logit straight to 16-bit and run the whole SSE/APM
         // chain at 16-bit precision (the calibration tables are ~16-bit), so no
         // stage re-quantizes the probability to the 12-bit 1/4096 grid.
-        let mut p = squash16_d(&self.squash16, dsum / 20);
+        let mut p = squash16_d(&self.squash16, dsum / 21);
         if p < 1 {
             p = 1;
         }
@@ -2709,10 +2722,10 @@ impl Cm {
         // train on the same specialist-logit vector, so load each l2_in[i] once and
         // apply it to all 11 weight rows in one pass. Identical per-row arithmetic.
         {
-            let mut errlr = [0i32; 20];
-            let mut rowp: [*mut i32; 20] = [core::ptr::null_mut::<i32>(); 20];
+            let mut errlr = [0i32; 21];
+            let mut rowp: [*mut i32; 21] = [core::ptr::null_mut::<i32>(); 21];
             {
-                let ms: [&mut Mixer; 20] = [
+                let ms: [&mut Mixer; 21] = [
                     &mut self.l2,
                     &mut self.l2b,
                     &mut self.l2c,
@@ -2733,6 +2746,7 @@ impl Cm {
                     &mut self.l2r,
                     &mut self.l2s,
                     &mut self.l2t,
+                    &mut self.l2u,
                 ];
                 for (j, m) in ms.into_iter().enumerate() {
                     errlr[j] = ((bit << 12) - m.pr) * m.lr;
@@ -2744,7 +2758,7 @@ impl Cm {
             }
             for i in 0..NL1 {
                 let xi = self.l2_in[i];
-                for j in 0..20 {
+                for j in 0..21 {
                     unsafe {
                         let p = rowp[j].add(i);
                         *p = (*p).wrapping_add((xi * errlr[j]) >> 16);
