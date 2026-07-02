@@ -70,17 +70,17 @@ const FBITS: u32 = 23; // indirect order-3/-4/-5/-6 follow-history hash table bi
 const WAYS: usize = 8; // set-associative ways for context tables
 const WAYS_LOG: u32 = 3; // log2(WAYS)
 const FSIZE: usize = 1 << FBITS;
-const MMBITS: u32 = 23;
+const MMBITS: u32 = 22;
 const MMSIZE: usize = 1 << MMBITS;
-const MMBITS2: u32 = 23;
+const MMBITS2: u32 = 22;
 const MMSIZE2: usize = 1 << MMBITS2;
 const MMBITS3: u32 = 22;
 const MMSIZE3: usize = 1 << MMBITS3;
-const MMBITS4: u32 = 23;
+const MMBITS4: u32 = 22;
 const MMSIZE4: usize = 1 << MMBITS4;
-const MMBITS5: u32 = 23;
+const MMBITS5: u32 = 22;
 const MMSIZE5: usize = 1 << MMBITS5;
-const MMBITS6: u32 = 23; // order-4 (short) match model
+const MMBITS6: u32 = 22; // order-4 (short) match model
 const MMSIZE6: usize = 1 << MMBITS6;
 const APM_S: usize = 33;
 const CNT_LIMIT: i32 = 254;
@@ -535,7 +535,7 @@ impl Cm {
             Mixer::new(NINPUT, 2048, q), // per-class-bigram difficulty specialist
             Mixer::new(NINPUT, 8192, q), // per-class-trigram difficulty specialist
             Mixer::new(NINPUT, 32768, q), // per-class-4gram difficulty specialist
-            Mixer::new(NINPUT, 131072, q), // per-class-5gram difficulty specialist
+            Mixer::new(NINPUT, 16384, q), // per-class-5gram difficulty specialist
         ];
         let l2 = Mixer::new(NL1, 256, L2LR);
         let l2b = Mixer::new(NL1, 256, L2LR);
@@ -2171,8 +2171,7 @@ impl Cm {
                 | (byte_class(self.c4 >> 24) << 6)
                 | (byte_class(self.b(self.pos.wrapping_sub(5)) as u32) << 8);
             self.l1[22 + NGLN_HS + 17].ctx = (((self.hard_cl5[c5] >> 12).min(15) as usize)
-                | (c5 << 4)
-                | ((self.bitcount as usize) << 14))
+                | (c5 << 4))
                 & (self.l1[22 + NGLN_HS + 17].nctx - 1);
         }
         // delta sign+magnitude selector: the last byte difference bucketed by
