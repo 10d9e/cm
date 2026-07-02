@@ -377,7 +377,7 @@ pub struct Cm {
     hard_cl3: [i32; 64], // per-class-trigram surprise EMAs (classes of the last three bytes)
     hard_cl4: [i32; 256], // per-class-4gram surprise EMAs (classes of the last four bytes)
     hard_cl5: Vec<i32>, // [1024] per-class-5gram surprise EMAs (classes of the last five bytes)
-    hard_col: [i32; 32], // per-column surprise EMAs (layout position within the line)
+    hard_col: [i32; 128], // per-column surprise EMAs (layout position within the line)
     hard_al: [i32; 256], // per-alignment surprise EMAs (pos mod 256 — word/record phase)
     c4: u32,
     wordhash: u32,
@@ -538,7 +538,7 @@ impl Cm {
             Mixer::new(NINPUT, 8192, q), // per-class-trigram difficulty specialist
             Mixer::new(NINPUT, 32768, q), // per-class-4gram difficulty specialist
             Mixer::new(NINPUT, 16384, q), // per-class-5gram difficulty specialist
-            Mixer::new(NINPUT, 512, q), // per-column difficulty specialist (line-layout regimes)
+            Mixer::new(NINPUT, 2048, q), // per-column difficulty specialist (line-layout regimes)
             Mixer::new(NINPUT, 4096, q), // per-alignment difficulty specialist (pos mod 256)
         ];
         let l2 = Mixer::new(NL1, 256, L2LR);
@@ -717,7 +717,7 @@ impl Cm {
             hard_cl3: [0; 64],
             hard_cl4: [0; 256],
             hard_cl5: vec![0; 1024],
-            hard_col: [0; 32],
+            hard_col: [0; 128],
             hard_al: [0; 256],
             c4: 0,
             wordhash: 0,
@@ -2185,7 +2185,7 @@ impl Cm {
         // structured data (xml, source, tables) has column-periodic predictability
         // — indents/tags code easily, free-content columns run hot.
         {
-            let colb = (self.pos.wrapping_sub(self.line_start) as usize).min(31);
+            let colb = (self.pos.wrapping_sub(self.line_start) as usize).min(127);
             self.l1[22 + NGLN_HS + 18].ctx = (((self.hard_col[colb] >> 12).min(15) as usize)
                 | (colb << 4))
                 & (self.l1[22 + NGLN_HS + 18].nctx - 1);
@@ -2615,7 +2615,7 @@ impl Cm {
             | (byte_class(self.b(self.pos.wrapping_sub(5)) as u32) << 8);
         let hc5 = &mut self.hard_cl5[c5i];
         *hc5 += (surprise - *hc5) >> 5;
-        let colb = (self.pos.wrapping_sub(self.line_start) as usize).min(31);
+        let colb = (self.pos.wrapping_sub(self.line_start) as usize).min(127);
         let hcol = &mut self.hard_col[colb];
         *hcol += (surprise - *hcol) >> 5;
         let hal = &mut self.hard_al[(self.pos & 255) as usize];
