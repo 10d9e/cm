@@ -50,7 +50,7 @@ const NINPUT: usize = 2 * NCTX + 12 + NRUN;
 const TBITS: u32 = 20; // default per-model context-table size (2^TBITS slots)
 const MIXCTX: usize = 16384;
 const NGLN_HS: usize = 1; // true-halfspace GLN specialists (independent hyperplane sets)
-const NL1: usize = 22 + NGLN_HS + 15; // + difficulty family (level/trend/vol/class/classpair/nibble) + match-consensus
+const NL1: usize = 22 + NGLN_HS + 16; // + difficulty family (level/trend/vol/class/pair/trigram/nibble) + match-consensus
 // GLN-style specialist: gated by GLN_BITS *true* halfspaces over GLN_SEL base
 // predictions. Each gate bit is sign(<fixed pseudo-random ±1 hyperplane, preds>),
 // i.e. a weighted-agreement direction (the Veness GLN gate), not a single sign.
@@ -374,6 +374,7 @@ pub struct Cm {
     hard_cls: [i32; 4], // per-char-class surprise EMAs (other/letter/digit/space)
     hard_hn: [i32; 16], // per-high-nibble surprise EMAs (opcode-class analog for binary)
     hard_cl2: [i32; 16], // per-class-bigram surprise EMAs (classes of the last two bytes)
+    hard_cl3: [i32; 64], // per-class-trigram surprise EMAs (classes of the last three bytes)
     c4: u32,
     wordhash: u32,
     prevword: u32,
@@ -530,6 +531,7 @@ impl Cm {
             Mixer::new(NINPUT, 512, q), // per-class difficulty specialist (class-conditional surprise)
             Mixer::new(NINPUT, 2048, q), // per-high-nibble difficulty specialist (opcode-conditional surprise)
             Mixer::new(NINPUT, 2048, q), // per-class-bigram difficulty specialist
+            Mixer::new(NINPUT, 8192, q), // per-class-trigram difficulty specialist
         ];
         let l2 = Mixer::new(NL1, 256, L2LR);
         let l2b = Mixer::new(NL1, 256, L2LR);
@@ -704,6 +706,7 @@ impl Cm {
             hard_cls: [0; 4],
             hard_hn: [0; 16],
             hard_cl2: [0; 16],
+            hard_cl3: [0; 64],
             c4: 0,
             wordhash: 0,
             prevword: 0,
@@ -2130,6 +2133,17 @@ impl Cm {
                 | ((self.bitcount as usize) << 8))
                 & (self.l1[22 + NGLN_HS + 14].nctx - 1);
         }
+        // Per-class-trigram difficulty specialist: one more byte of class context
+        // (64 transition regimes). 16 levels x 64 trigrams x 8 bit positions.
+        {
+            let ct = byte_class(self.c4)
+                | (byte_class(self.c4 >> 8) << 2)
+                | (byte_class(self.c4 >> 16) << 4);
+            self.l1[22 + NGLN_HS + 15].ctx = (((self.hard_cl3[ct] >> 12).min(15) as usize)
+                | (ct << 4)
+                | ((self.bitcount as usize) << 10))
+                & (self.l1[22 + NGLN_HS + 15].nctx - 1);
+        }
         // delta sign+magnitude selector: the last byte difference bucketed by
         // both sign and coarse magnitude (numeric trend, finer than sign alone).
         let dsm = {
@@ -2529,6 +2543,10 @@ impl Cm {
         *hh += (surprise - *hh) >> 5;
         let hc2 = &mut self.hard_cl2[byte_class(self.c4) | (byte_class(self.c4 >> 8) << 2)];
         *hc2 += (surprise - *hc2) >> 5;
+        let hc3 = &mut self.hard_cl3[byte_class(self.c4)
+            | (byte_class(self.c4 >> 8) << 2)
+            | (byte_class(self.c4 >> 16) << 4)];
+        *hc3 += (surprise - *hc3) >> 5;
         self.apm1.update(bit);
         self.apm2.update(bit);
         self.apm3.update(bit);
