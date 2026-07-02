@@ -50,7 +50,7 @@ const NINPUT: usize = 2 * NCTX + 12 + NRUN;
 const TBITS: u32 = 20; // default per-model context-table size (2^TBITS slots)
 const MIXCTX: usize = 16384;
 const NGLN_HS: usize = 1; // true-halfspace GLN specialists (independent hyperplane sets)
-const NL1: usize = 22 + NGLN_HS + 22; // + difficulty family (incl. column x class) + consensus pair
+const NL1: usize = 22 + NGLN_HS + 23; // + difficulty family (incl. column/alignment x class) + consensus pair
 // GLN-style specialist: gated by GLN_BITS *true* halfspaces over GLN_SEL base
 // predictions. Each gate bit is sign(<fixed pseudo-random ±1 hyperplane, preds>),
 // i.e. a weighted-agreement direction (the Veness GLN gate), not a single sign.
@@ -381,6 +381,7 @@ pub struct Cm {
     hard_col: [i32; 128], // per-column surprise EMAs (layout position within the line)
     hard_al: [i32; 256], // per-alignment surprise EMAs (pos mod 256 — word/record phase)
     hard_cc: [i32; 128], // column-bucket x class surprise EMAs (layout x content regimes)
+    hard_ac: [i32; 32], // alignment-phase x class surprise EMAs (word phase x content)
     c4: u32,
     wordhash: u32,
     prevword: u32,
@@ -544,6 +545,7 @@ impl Cm {
             Mixer::new(NINPUT, 4096, q), // per-alignment difficulty specialist (pos mod 256)
             Mixer::new(NINPUT, 512, q), // run-map consensus specialist (votes for 1 vs 0)
             Mixer::new(NINPUT, 2048, q), // column x class difficulty specialist
+            Mixer::new(NINPUT, 512, q), // alignment x class difficulty specialist
         ];
         let l2 = Mixer::new(NL1, 256, L2LR);
         let l2b = Mixer::new(NL1, 256, L2LR);
@@ -726,6 +728,7 @@ impl Cm {
             hard_col: [0; 128],
             hard_al: [0; 256],
             hard_cc: [0; 128],
+            hard_ac: [0; 32],
             c4: 0,
             wordhash: 0,
             prevword: 0,
@@ -2241,6 +2244,16 @@ impl Cm {
                 | (jc << 4))
                 & (self.l1[22 + NGLN_HS + 21].nctx - 1);
         }
+        // Alignment x class difficulty specialist: joint (word phase, byte class)
+        // surprise EMAs — an operand byte after an opcode-class byte at phase 3 is
+        // a different regime than the same class at phase 0. 8 phases x 4 classes
+        // = 32 EMAs; keyed level x joint regime (512 rows).
+        {
+            let ja = ((self.pos & 7) as usize) | (byte_class(self.c4) << 3);
+            self.l1[22 + NGLN_HS + 22].ctx = (((self.hard_ac[ja] >> 12).min(15) as usize)
+                | (ja << 4))
+                & (self.l1[22 + NGLN_HS + 22].nctx - 1);
+        }
         // delta sign+magnitude selector: the last byte difference bucketed by
         // both sign and coarse magnitude (numeric trend, finer than sign alone).
         let dsm = {
@@ -2675,6 +2688,9 @@ impl Cm {
             | (byte_class(self.c4) << 5);
         let hcc = &mut self.hard_cc[jcc];
         *hcc += (surprise - *hcc) >> 5;
+        let jac = ((self.pos & 7) as usize) | (byte_class(self.c4) << 3);
+        let hac = &mut self.hard_ac[jac];
+        *hac += (surprise - *hac) >> 5;
         self.apm1.update(bit);
         self.apm2.update(bit);
         self.apm3.update(bit);
