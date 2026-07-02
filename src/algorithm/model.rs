@@ -378,7 +378,7 @@ pub struct Cm {
     hard_cl4: [i32; 256], // per-class-4gram surprise EMAs (classes of the last four bytes)
     hard_cl5: Vec<i32>, // [1024] per-class-5gram surprise EMAs (classes of the last five bytes)
     hard_col: [i32; 32], // per-column surprise EMAs (layout position within the line)
-    hard_al: [i32; 8], // per-alignment surprise EMAs (pos mod 8 — word/record phase)
+    hard_al: [i32; 256], // per-alignment surprise EMAs (pos mod 256 — word/record phase)
     c4: u32,
     wordhash: u32,
     prevword: u32,
@@ -539,7 +539,7 @@ impl Cm {
             Mixer::new(NINPUT, 32768, q), // per-class-4gram difficulty specialist
             Mixer::new(NINPUT, 16384, q), // per-class-5gram difficulty specialist
             Mixer::new(NINPUT, 512, q), // per-column difficulty specialist (line-layout regimes)
-            Mixer::new(NINPUT, 128, q), // per-alignment difficulty specialist (pos mod 8)
+            Mixer::new(NINPUT, 4096, q), // per-alignment difficulty specialist (pos mod 256)
         ];
         let l2 = Mixer::new(NL1, 256, L2LR);
         let l2b = Mixer::new(NL1, 256, L2LR);
@@ -718,7 +718,7 @@ impl Cm {
             hard_cl4: [0; 256],
             hard_cl5: vec![0; 1024],
             hard_col: [0; 32],
-            hard_al: [0; 8],
+            hard_al: [0; 256],
             c4: 0,
             wordhash: 0,
             prevword: 0,
@@ -2195,7 +2195,7 @@ impl Cm {
         // predictability (opcode vs operand bytes, field offsets) invisible to the
         // line-column and byte-class conditionings.
         {
-            let al = (self.pos & 7) as usize;
+            let al = (self.pos & 255) as usize;
             self.l1[22 + NGLN_HS + 19].ctx = (((self.hard_al[al] >> 12).min(15) as usize)
                 | (al << 4))
                 & (self.l1[22 + NGLN_HS + 19].nctx - 1);
@@ -2618,7 +2618,7 @@ impl Cm {
         let colb = (self.pos.wrapping_sub(self.line_start) as usize).min(31);
         let hcol = &mut self.hard_col[colb];
         *hcol += (surprise - *hcol) >> 5;
-        let hal = &mut self.hard_al[(self.pos & 7) as usize];
+        let hal = &mut self.hard_al[(self.pos & 255) as usize];
         *hal += (surprise - *hal) >> 5;
         self.apm1.update(bit);
         self.apm2.update(bit);
